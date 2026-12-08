@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Detention &amp; Demurrage Claim Capturer · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Detention Claims <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your trip log is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics · India and the Philippines</p>
+    <h1>Detention &amp; demurrage claim capturer</h1>
+    <p class="lede">Log gate-in and gate-out at every loading and unloading point with the time, the phone's position and a photo. The tool works out how far each stop ran past the free time in your contract and turns the breaches into a numbered claim statement, ready to send.</p>
+    <div class="who">
+      <span class="pill">Fleet owners, 3PLs, container hauliers</span>
+      <span class="pill reg">Your contract's free-time clause · port / ICD tariff you enter</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="board" aria-pressed="true">Clock board</button>
+    <button type="button" data-tab="gate" aria-pressed="false">Gate log</button>
+    <button type="button" data-tab="trips" aria-pressed="false">Trips</button>
+    <button type="button" data-tab="contracts" aria-pressed="false">Contracts</button>
+    <button type="button" data-tab="claims" aria-pressed="false">Claims</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── board ───────── -->
+  <section class="card panel" id="panel-board">
+    <h2>Every stop, and whose clock is running</h2>
+    <div class="counts" id="counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown board">
+        <thead><tr>
+          <th>Status</th><th>Vehicle</th><th>Party</th><th>Stop</th><th>Gate in</th>
+          <th>Free ends / gate out</th><th class="num">Over free</th><th class="num">Amount</th><th>Proof</th><th>Claim</th>
+        </tr></thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+    <p class="hint">A running stop's amount is what has accrued so far, on the clock of the machine this runs on. It becomes owed when the truck gates out.</p>
+  </section>
+
+  <!-- ───────── gate log ───────── -->
+  <section class="card panel" id="panel-gate" hidden>
+    <h2>Log a gate event</h2>
+    <p class="hint">At the gate, pick the stop, take a photo of the gate pass or the truck at the gate, and log it. Live logging takes the time from this machine's clock, which is the strongest proof. Typing a time in later is allowed and is marked as typed on the claim.</p>
+    <form id="gate-form" class="stack">
+      <div class="field">
+        <label for="gate-stop">Stop</label>
+        <select id="gate-stop" required></select>
+      </div>
+      <p class="gate-state" id="gate-state"></p>
+      <div class="row2">
+        <div class="field">
+          <label for="gate-photo">Photo <span class="hint">gate pass, weighbridge slip, or the truck at the gate</span></label>
+          <input type="file" id="gate-photo" accept="image/jpeg,image/png,image/webp" capture="environment">
+          <img id="gate-preview" class="preview" alt="Selected gate photo" hidden>
+        </div>
+        <div class="field">
+          <label><input type="checkbox" id="gate-geo" checked> Record this device's position</label>
+          <p class="hint" id="gate-geo-note">Asked from the browser when you log. Nothing is sent anywhere.</p>
+          <label><input type="checkbox" id="gate-typed"> Time was earlier — type it in</label>
+          <div class="inp"><input type="datetime-local" id="gate-at" disabled aria-label="Gate time"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="gate-note">Note <span class="hint">optional — gate pass number, who you spoke to</span></label>
+        <input type="text" id="gate-note" maxlength="200">
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit" id="gate-submit">Log gate-in</button></div>
+    </form>
+  </section>
+
+  <!-- ───────── trips ───────── -->
+  <section class="card panel" id="panel-trips" hidden>
+    <h2 id="trip-heading">Add a trip</h2>
+    <form id="trip-form" class="stack">
+      <input type="hidden" id="trip-id">
+      <div class="row3">
+        <div class="field"><label for="trip-contract">Contract (who is billed)</label><select id="trip-contract" required></select></div>
+        <div class="field"><label for="trip-vehicle">Vehicle number</label><input type="text" id="trip-vehicle" required maxlength="20"></div>
+        <div class="field"><label for="trip-driver">Driver</label><input type="text" id="trip-driver" maxlength="60"></div>
+      </div>
+      <div class="field"><label for="trip-doc">Document <span class="hint">LR / consignment note, e-way bill, container and B/L number — what the customer will recognise</span></label><input type="text" id="trip-doc" maxlength="120"></div>
+      <h3 class="sub">Stops</h3>
+      <div id="trip-stops"></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="add-stop">Add a stop</button>
+        <button class="btn primary" type="submit">Save trip</button>
+        <button class="btn ghost" type="button" id="trip-reset">Clear</button>
+      </div>
+    </form>
+    <h3 class="sub">Trips</h3>
+    <div class="tablewrap">
+      <table class="breakdown">
+        <thead><tr><th>Vehicle</th><th>Document</th><th>Party</th><th>Stops</th><th></th></tr></thead>
+        <tbody id="trip-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────── contracts ───────── -->
+  <section class="card panel" id="panel-contracts" hidden>
+    <h2 id="contract-heading">Add a contract</h2>
+    <p class="hint">Type in the free-time and detention clause exactly as your rate agreement, purchase order or the port / ICD / CFS tariff states it. Nothing here is a default from any law — detention is owed because the contract says so.</p>
+    <form id="contract-form" class="stack">
+      <input type="hidden" id="c-id">
+      <div class="row3">
+        <div class="field"><label for="c-party">Party billed</label><input type="text" id="c-party" required maxlength="120"></div>
+        <div class="field"><label for="c-partytax">Their GSTIN / TIN</label><input type="text" id="c-partytax" maxlength="30"></div>
+        <div class="field"><label for="c-currency">Currency</label><select id="c-currency"><option value="INR">INR ₹</option><option value="PHP">PHP ₱</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="c-address">Their address</label><input type="text" id="c-address" maxlength="200"></div>
+        <div class="field"><label for="c-ref">Contract reference <span class="hint">agreement no., PO, tariff name and date</span></label><input type="text" id="c-ref" maxlength="200"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="c-basis">How time is counted</label>
+          <select id="c-basis">
+            <option value="elapsed">Elapsed hours — free hours, then per hour (truck detention)</option>
+            <option value="calendar_day">Calendar days — free days, then per day (container / ICD demurrage)</option>
+          </select></div>
+        <div class="field"><label for="c-clock">Free time starts at</label>
+          <select id="c-clock">
+            <option value="gate_in">Gate-in</option>
+            <option value="later_of_appointment">Gate-in or appointment, whichever is later</option>
+          </select></div>
+      </div>
+      <div class="row3 elapsed-only">
+        <div class="field"><label for="c-free-load">Free at loading (hours)</label><input type="text" id="c-free-load" inputmode="decimal" value="4"></div>
+        <div class="field"><label for="c-free-unload">Free at unloading (hours)</label><input type="text" id="c-free-unload" inputmode="decimal" value="4"></div>
+        <div class="field"><label for="c-unit">Billing unit (minutes)</label><input type="number" id="c-unit" min="1" value="60"></div>
+      </div>
+      <div class="row3">
+        <div class="field calendar-only"><label for="c-free-days">Free days</label><input type="number" id="c-free-days" min="0" value="3"></div>
+        <div class="field elapsed-only"><label for="c-grace">Grace on a part unit (minutes) <span class="hint">0 = any part counts as a full unit</span></label><input type="number" id="c-grace" min="0" value="0"></div>
+        <div class="field"><label for="c-cap">Cap per stop <span class="hint">blank = none</span></label><input type="text" id="c-cap" inputmode="decimal"></div>
+        <div class="field"><label for="c-late">Forfeit if later than appointment by (min) <span class="hint">0 = no such clause</span></label><input type="number" id="c-late" min="0" value="0"></div>
+      </div>
+      <h3 class="sub">Rates per unit, in order</h3>
+      <p class="hint">One line for a flat rate. For a stepped rate, say how many units each line covers; the last line runs open-ended.</p>
+      <div id="c-slabs"></div>
+      <div class="btnrow"><button class="btn ghost" type="button" id="add-slab">Add a rate step</button></div>
+      <div class="row3">
+        <div class="field"><label for="c-window">Claim within (days after gate-out) <span class="hint">0 = not stated</span></label><input type="number" id="c-window" min="0" value="0"></div>
+        <div class="field"><label for="c-fence">Geofence (metres)</label><input type="number" id="c-fence" min="0" value="500"></div>
+        <div class="field"><label for="c-taxlabel">Tax line label</label><input type="text" id="c-taxlabel" maxlength="20" placeholder="GST / VAT"></div>
+      </div>
+      <div class="field"><label for="c-tax">Tax rate on the claim, % <span class="hint">check current rules for your service and your customer — 0 if you add tax on a separate invoice</span></label><input type="text" id="c-tax" inputmode="decimal" value="0"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save contract</button>
+        <button class="btn ghost" type="button" id="contract-reset">Clear</button>
+      </div>
+    </form>
+    <h3 class="sub">Contracts</h3>
+    <div class="tablewrap">
+      <table class="breakdown">
+        <thead><tr><th>Party</th><th>Terms</th><th>Rates</th><th></th></tr></thead>
+        <tbody id="contract-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────── claims ───────── -->
+  <section class="card panel" id="panel-claims" hidden>
+    <h2>Build a claim statement</h2>
+    <div class="counts" id="summary"></div>
+    <form id="claim-form" class="stack">
+      <div class="row3">
+        <div class="field"><label for="cl-contract">Party</label><select id="cl-contract" required></select></div>
+        <div class="field"><label for="cl-from">Gate-out from</label><div class="inp"><input type="date" id="cl-from" required></div></div>
+        <div class="field"><label for="cl-to">Gate-out to</label><div class="inp"><input type="date" id="cl-to" required></div></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" type="submit">Preview</button>
+        <a class="btn ghost" id="cl-print" href="#" target="_blank" rel="noopener">Open printable draft</a>
+        <button class="btn primary" type="button" id="cl-issue" disabled>Issue and number it</button>
+      </div>
+    </form>
+    <div id="draft"></div>
+    <h3 class="sub">Claims raised</h3>
+    <div class="tablewrap">
+      <table class="breakdown">
+        <thead><tr><th>Number</th><th>Party</th><th>Period</th><th class="num">Claimed</th><th>Status</th><th class="num">Received</th><th></th></tr></thead>
+        <tbody id="claim-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Your business, as it goes on the claim</h2>
+    <form id="biz-form" class="stack">
+      <div class="row2">
+        <div class="field"><label for="b-name">Business name</label><input type="text" id="b-name" maxlength="120"></div>
+        <div class="field"><label for="b-tax">GSTIN / TIN</label><input type="text" id="b-tax" maxlength="30"></div>
+      </div>
+      <div class="field"><label for="b-address">Address</label><input type="text" id="b-address" maxlength="200"></div>
+      <div class="row2">
+        <div class="field"><label for="b-contact">Contact for queries</label><input type="text" id="b-contact" maxlength="120"></div>
+        <div class="field"><label for="b-prefix">Claim number prefix</label><input type="text" id="b-prefix" maxlength="8" placeholder="DC"></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save</button></div>
+    </form>
+    <p class="hint" id="paths"></p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your trips and photos stay on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

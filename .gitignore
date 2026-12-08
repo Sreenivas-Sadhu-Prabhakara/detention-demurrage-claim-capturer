@@ -1,0 +1,19 @@
+# the built binary
+/detention-demurrage-claim-capturer
+/detention-demurrage-claim-capturer.exe
+
+# the owner's trip log and gate photos — never commit them
+*-data.json
+*-data.json.tmp-*
+*-data.json.photos/
+*.photos/
+
+# local scratch
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>{{if .Draft}}Draft detention claim{{else}}Detention claim {{.S.Number}}{{end}} · {{.S.Contract.Party}}</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="statement-page">
+<main class="wrap">
+  <p class="noprint btnrow"><a class="btn ghost" href="./">Back to the tool</a> <button class="btn primary" type="button" data-print>Print or save as PDF</button></p>
+  {{if .Draft}}<p class="draftmark">DRAFT — not yet issued. Issue it from the Claims tab to number it and lock its stops.</p>{{end}}
+
+  <header class="st-head">
+    <div>
+      <h1>Detention charges claim</h1>
+      <p class="muted">{{if .Draft}}Draft{{else}}Statement no. <strong>{{.S.Number}}</strong>{{end}} · dated {{.S.IssuedOn}} · period {{.S.From}} to {{.S.To}}</p>
+    </div>
+    <div class="st-from">
+      <strong>{{or .S.Claimant.Name "(set your business name in Settings)"}}</strong><br>
+      {{with .S.Claimant.Address}}{{.}}<br>{{end}}
+      {{with .S.Claimant.TaxID}}Tax ID: {{.}}<br>{{end}}
+      {{with .S.Claimant.Contact}}{{.}}{{end}}
+    </div>
+  </header>
+
+  <section class="st-to">
+    <p><span class="muted">To</span><br><strong>{{.S.Contract.Party}}</strong><br>
+    {{with .S.Contract.Address}}{{.}}<br>{{end}}
+    {{with .S.Contract.PartyTax}}Tax ID: {{.}}<br>{{end}}</p>
+    <p><span class="muted">Under</span><br>{{or .S.Contract.Reference "the agreed free-time and detention terms"}}<br>
+    {{if calendar .S.Contract.Basis}}
+      Free time {{.S.Contract.FreeDays}} calendar day(s), counted inclusively; charged per day thereafter.
+    {{else}}
+      Free time {{hm .S.Contract.FreeLoadingMin}} at loading, {{hm .S.Contract.FreeUnloadingMin}} at unloading; charged per {{hm .S.Contract.UnitMinutes}}{{if .S.Contract.GraceMinutes}}, a part unit counted after {{.S.Contract.GraceMinutes}} min{{else}} or part{{end}}.
+    {{end}}
+    Clock starts at {{if eq (print .S.Contract.ClockStart) "later_of_appointment"}}gate-in or the appointment time, whichever is later{{else}}gate-in{{end}}.
+    {{range $i, $s := .S.Contract.Slabs}}{{if $i}}; then {{end}}{{money $s.Rate $.Cur}} per unit{{if $s.Units}} for {{$s.Units}} unit(s){{end}}{{end}}.
+    {{if .S.Contract.CapPerStop}}Capped at {{money .S.Contract.CapPerStop .Cur}} per stop.{{end}}</p>
+  </section>
+
+  <div class="tablewrap">
+  <table class="breakdown st-lines">
+    <thead><tr>
+      <th>#</th><th>Vehicle / document</th><th>Stop</th><th>Gate in</th><th>Gate out</th>
+      <th class="num">On clock</th><th class="num">Excluded</th><th class="num">Free</th><th class="num">Charged</th><th class="num">Amount</th>
+    </tr></thead>
+    <tbody>
+    {{range $i, $l := .S.Lines}}
+      <tr>
+        <td>{{inc $i}}</td>
+        <td><strong>{{$l.Vehicle}}</strong><br><span class="muted">{{$l.Document}}</span></td>
+        <td>{{$l.Kind}}<br>{{$l.Place}}</td>
+        <td>{{when $l.GateIn}}{{if not (same $l.ClockStart $l.GateIn)}}<br><span class="muted">clock from {{when $l.ClockStart}}</span>{{end}}</td>
+        <td>{{when $l.GateOut}}</td>
+        {{if calendar $l.Basis}}
+        <td class="num">{{$l.Days}} day(s)</td><td class="num">—</td><td class="num">{{$l.FreeDays}} day(s)</td><td class="num">{{$l.Units}} day(s)</td>
+        {{else}}
+        <td class="num">{{hm $l.DwellMin}}</td><td class="num">{{hm $l.ExcludedMin}}</td><td class="num">{{hm $l.FreeMin}}</td><td class="num">{{hm $l.ChargeableMin}}<br><span class="muted">{{$l.Units}} unit(s)</span></td>
+        {{end}}
+        <td class="num">{{money $l.Amount $.Cur}}{{if $l.Capped}}<br><span class="muted">capped</span>{{end}}</td>
+      </tr>
+      <tr class="sub evidence">
+        <td></td>
+        <td colspan="9">
+          <span class="grade {{$l.Proof.Grade}}">proof: {{$l.Proof.Grade}}</span>
+          {{range $l.Proof.Flags}}<span class="flag">{{.}}</span>{{end}}
+          {{with $l.ExclusionNote}}<span class="flag">{{.}}</span>{{end}}
+          {{if $l.PastWindow}}<span class="flag">raised after the contract's claim window</span>{{end}}
+        </td>
+      </tr>
+    {{else}}
+      <tr><td colspan="10">No stop in this period ran past its free time, or every one has already been claimed.</td></tr>
+    {{end}}
+    </tbody>
+    <tfoot>
+      <tr class="total"><td colspan="9">Subtotal</td><td class="num">{{money .S.Subtotal .Cur}}</td></tr>
+      {{if .S.Contract.TaxBps}}<tr><td colspan="9">{{.S.TaxName}} <span class="muted">— rate entered on the contract; check current rules</span></td><td class="num">{{money .S.Tax .Cur}}</td></tr>{{end}}
+      <tr class="total"><td colspan="9">Total claimed</td><td class="num">{{money .S.Total .Cur}}</td></tr>
+    </tfoot>
+  </table>
+  </div>
+
+  <h2 class="st-h2">Gate evidence</h2>
+  <p class="muted">Each photo is identified by the first characters of its SHA-256, recorded when it was logged; the full hash is in the claimant's records and changes if the image is altered. Times are shown with the UTC offset they were recorded in. Positions are as reported by the logging device, with its stated accuracy.</p>
+  <div class="evidence-grid">
+  {{range $i, $l := .S.Lines}}
+    <figure class="ev">
+      <figcaption><strong>{{inc $i}}. {{$l.Vehicle}}</strong> · {{$l.Kind}} at {{$l.Place}}</figcaption>
+      <div class="ev-pair">
+        {{template "gate" (gate "in" $l.In)}}
+        {{template "gate" (gate "out" $l.Out)}}
+      </div>
+    </figure>
+  {{end}}
+  </div>
+
+  <p class="muted st-foot">This statement is generated from gate times logged by the claimant. It claims detention under the terms above and is not a tax invoice unless the claimant issues it as one.</p>
+</main>
+<script src="assets/print.js"></script>
+</body>
+</html>
+{{define "gate"}}
+<div class="ev-gate">
+  <p><strong>Gate {{.Name}}</strong> · {{when .E.At}} · {{if .E.Live}}logged live{{else}}typed in{{end}}<br>
+  <span class="muted">{{geo .E.Geo}}</span></p>
+  {{if .E.Photo}}<img src="api/photo/{{.E.Photo}}" alt="Gate {{.Name}} photo" loading="lazy"><p class="muted mono">sha256 {{short .E.Photo}}…</p>{{else}}<p class="muted">no photo</p>{{end}}
+</div>
+{{end}}

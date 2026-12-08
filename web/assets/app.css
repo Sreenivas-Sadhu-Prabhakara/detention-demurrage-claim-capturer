@@ -1,0 +1,92 @@
+/* Detention & Demurrage Claim Capturer — the few components the shared kit
+   does not carry: status chips, proof grades, the stop and rate rows, and the
+   printable claim statement. Built from the kit's tokens so both themes work. */
+
+.tabs { margin: 22px 0 18px; flex-wrap: wrap; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 8px; font-size: .98rem; }
+.hint, .panel p.hint { font-size: .82rem; color: var(--ink-3); font-weight: 400; }
+.panel > p.hint { max-width: 72ch; margin: 0 0 14px; }
+.muted { color: var(--ink-3); font-size: .85em; }
+.mono { font-family: var(--mono); }
+.empty { font-size: .9rem; color: var(--ink-3); }
+.stack .field { margin-bottom: 12px; }
+textarea { width: 100%; font: inherit; font-size: .88rem; padding: 8px 10px; border: 1px solid var(--line-2);
+  border-radius: 8px; background: var(--surface); color: var(--ink); resize: vertical; }
+input[type=date], input[type=datetime-local], input[type=file] { font: inherit; font-size: .9rem; padding: 8px 10px; width: 100%;
+  border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); }
+input:disabled { opacity: .5; }
+.field label input[type=checkbox] { margin-right: 6px; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.row4 { display: grid; grid-template-columns: 1fr 2fr 1.4fr 1.4fr; gap: 12px; }
+.stoprow { border: 1px solid var(--line); border-left: 3px solid var(--tool); border-radius: var(--radius);
+  padding: 12px 12px 0; margin-bottom: 12px; background: var(--surface-2); }
+.stoprow .row4 + .row4 { grid-template-columns: 1fr 1fr 2fr auto; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+td.actions { white-space: nowrap; text-align: right; }
+td.actions .btn, td.actions a.btn { padding: 4px 10px; font-size: .8rem; }
+td input[type=text] { max-width: 110px; text-align: right; }
+
+.gate-state { font-size: .9rem; color: var(--ink-2); margin: 0 0 12px; }
+.preview { display: block; max-width: 220px; max-height: 160px; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); }
+
+/* counts strip */
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.counts .c { flex: 1 1 130px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.counts .c .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.red { border-left: 3px solid var(--bad); } .counts .c.red .n { color: var(--bad); }
+.counts .c.amber { border-left: 3px solid var(--warn); } .counts .c.amber .n { color: var(--warn); }
+.counts .c.green { border-left: 3px solid var(--ok); } .counts .c.green .n { color: var(--ok); }
+
+/* status chips and proof grades */
+.chip, .grade { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: .72rem;
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
+.chip.red, .grade.weak { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.chip.red::before { background: var(--bad); }
+.chip.amber, .grade.fair { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.chip.amber::before { background: var(--warn); }
+.chip.green, .grade.strong { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.chip.green::before { background: var(--ok); }
+.flag { display: inline-block; font-size: .75rem; color: var(--ink-3); margin: 2px 0 2px 8px; }
+.flag::before { content: "· "; }
+
+.tablewrap { overflow-x: auto; }
+table.board td { vertical-align: top; font-size: .88rem; }
+
+/* ---------- the printable statement ---------- */
+.statement-page main { padding: 24px 16px 48px; }
+.draftmark { border: 2px dashed var(--bad); color: var(--bad); padding: 8px 12px; border-radius: 8px; font-weight: 700; }
+.st-head { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-bottom: 2px solid var(--tool); padding-bottom: 12px; }
+.st-head h1 { margin: 0 0 4px; font-size: 1.5rem; }
+.st-from { text-align: right; font-size: .9rem; }
+.st-to { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; font-size: .9rem; margin: 16px 0; }
+.st-lines td, .st-lines th { font-size: .82rem; vertical-align: top; }
+.st-lines tr.evidence td { padding-top: 0; border-top: none; }
+.st-h2 { font-size: 1.05rem; margin: 28px 0 6px; }
+.evidence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+.ev { margin: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; break-inside: avoid; }
+.ev figcaption { font-size: .85rem; margin-bottom: 6px; }
+.ev-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ev-gate p { font-size: .76rem; margin: 0 0 4px; }
+.ev-gate img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.st-foot { margin-top: 24px; }
+
+@media (max-width: 720px) {
+  #data-file { display: none; }
+  .row3, .row4, .stoprow .row4 + .row4, .st-to, .ev-pair { grid-template-columns: 1fr; }
+  .evidence-grid { grid-template-columns: 1fr; }
+  .st-from { text-align: left; }
+}
+@media print {
+  .noprint, .tabs, .flash { display: none; }
+  .statement-page main { padding: 0; }
+  .evidence-grid { grid-template-columns: 1fr 1fr; }
+}

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Detention &amp; Demurrage Claim Capturer · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for fleet owners, 3PLs and container hauliers in India and the Philippines: log gate-in and gate-out with time, position and photo, compute free-time breaches against your contract, and issue a numbered detention claim statement.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Detention Claims <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics · India and the Philippines</p>
+    <h1>Detention &amp; demurrage claim capturer</h1>
+    <p class="lede">Trucks wait hours at loading and unloading points. The contract usually says the customer pays for that waiting once the free time runs out, but the money is rarely claimed, because nobody wrote down when the truck went in and out, and nobody can prove it. This tool records both gate times with a position and a photo, works out the breach against your contract, and produces a claim statement you can send.</p>
+    <div class="who">
+      <span class="pill">Fleet owners, 3PLs, container hauliers</span>
+      <span class="pill reg">Your contract's free-time clause · port / ICD tariff you enter</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>It logs the gate.</strong> Pick the stop, take a photo of the gate pass or the truck at the gate, and press <em>Log gate-in</em>. The time comes from the machine's clock at that moment. The position comes from the device, if the browser allows it. The photo is stored next to the data file under its SHA-256 hash, and the hash is written into the gate record. You can type in a time later, but the claim then shows it as typed, not live.</p>
+    <p><strong>It runs the clock.</strong> Every stop is worked out against the contract of the party who is billed: free hours at loading and at unloading, the billing unit, the grace on a part unit, stepped rates, a cap per stop, whether the clock starts at gate-in or at the appointment, whether a truck that arrives too late forfeits detention, and any time that does not count (a breakdown in the bay, a missing driver). The clock board shows which trucks are inside now, when their free time ends, and what has built up so far.</p>
+    <p><strong>It grades the proof.</strong> A stop is <em>strong</em> when both gates were logged live, with a photo and a position inside the geofence. It is <em>fair</em> when something is missing or needs explaining, and <em>weak</em> when a gate rests only on a typed time. Each problem is named on the statement: no photo, position 1.2 km from the site, time entered three days after the event. Better to see it before the customer does.</p>
+    <p><strong>It writes the claim.</strong> Pick a party and a gate-out period. The tool collects every stop that went past its free time and has not been claimed yet. You can preview the result as a printable draft, then issue it. Issuing gives it a number, freezes a copy of the statement, and locks its stops, so the same stop cannot be claimed twice and the evidence behind a sent claim cannot change. You get a printable statement with the gate photos, a CSV for the customer's accounts team, and a short covering message for email or chat. After that you record what was paid: part-settled, settled, rejected, or void. Voiding a claim frees its stops so they can be claimed again.</p>
+
+    <h2>Worked example: truck detention, hourly</h2>
+    <p>A contract gives <strong>4 hours free at loading</strong>, then <strong>₹500 an hour or part for the next 4 hours and ₹750 an hour after that</strong>, plus tax at a rate the user enters. These are example figures, not a tariff.</p>
+    <pre>Gate-in   03 Nov 08:00 +05:30   (live, photo, 15 m from the plant gate)
+Gate-out  03 Nov 18:10 +05:30   (live, photo)
+
+on the clock     10h 10m  = 610 min
+free time         4h 00m  = 240 min
+over free         6h 10m  = 370 min   → 7 units (a part hour counts)
+
+  4 units × ₹500.00  = ₹2,000.00
+  3 units × ₹750.00  = ₹2,250.00
+  stop total           ₹4,250.00      proof: strong
+
+subtotal  ₹4,250.00
+GST @ 18.00% (rate you entered)  ₹765.00
+total claimed  ₹5,015.00</pre>
+    <p>If the same truck had broken down in the bay from 12:00 to 13:30, recording that as excluded time takes 90 minutes off the clock. Overlapping exclusions are merged, so the same breakdown cannot be deducted twice.</p>
+
+    <h2>Worked example: container demurrage, per calendar day</h2>
+    <p>For a container in a port, ICD or CFS yard, set the contract to count <strong>calendar days</strong>. Days are counted with both ends included, in the time zone the gate times were recorded in. Example: <strong>3 free days</strong>, then <strong>₹1,000 a day for 7 days and ₹2,000 a day after that</strong>.</p>
+    <pre>In   03 Nov 23:50     Out  14 Nov 00:10
+calendar days touched: 3 → 14 = 12
+over free: 12 − 3 = 9 days
+  7 × ₹1,000.00 + 2 × ₹2,000.00 = ₹11,000.00</pre>
+    <p>A truck that arrives at 23:50 and leaves at 00:10 has touched two calendar days. That is how a per-day tariff counts, and it is why the tool keeps this basis separate from elapsed hours.</p>
+
+    <h2>Who it's for</h2>
+    <p>Fleet owners, transport contractors, 3PLs and container hauliers in <strong>India</strong> and the <strong>Philippines</strong>. Typically a dispatcher, a supervisor or the owner logs the gate, and someone in the office raises the claim at month end.</p>
+
+    <h2>The rules it implements</h2>
+    <p><strong>Truck detention is a matter of contract.</strong> In both markets the right to charge for waiting time comes from what you agreed with the customer, such as a rate agreement, a purchase order or a transport contract. It does not come from a statute that sets a rate. Contracts are governed generally by the <strong>Indian Contract Act, 1872</strong> and, in the Philippines, by the <strong>Civil Code (Republic Act No. 386)</strong>, whose Article 1159 provides that obligations arising from contracts have the force of law between the parties. So the tool ships <strong>no rate, free time or claim window of its own</strong>. You type in your contract's clause, and the arithmetic follows it.</p>
+    <p><strong>Port, ICD and CFS demurrage follows the operator's published tariff.</strong> In India, container yards such as those run by CONCOR publish their own ground-rent and demurrage schedules, and each major port authority sets its own scale of rates. In the Philippines, the terminal operator's tariff applies. The tool does not include any of those figures because they change and differ from yard to yard. Enter the free days and per-day rates from the current tariff for the yard you use, and check them before each claim.</p>
+    <p><strong>Tax on the claim</strong> is a rate you enter on each contract, labelled <em>check current rules</em>. Whether GST in India or VAT in the Philippines applies to a detention charge, and at what rate, depends on your service and your registration. The tool states no rate.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/detention-demurrage-claim-capturer
+cd detention-demurrage-claim-capturer
+go build -o detention-demurrage-claim-capturer .
+./detention-demurrage-claim-capturer
+
+# choose a different port or data file
+./detention-demurrage-claim-capturer -addr 127.0.0.1:8155 -data ~/detention.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. Start under <strong>Contracts</strong> by entering the free-time clause, add a <strong>Trip</strong> with its stops, and log the gate under <strong>Gate log</strong>.</p>
+    <p>The tool listens on the loopback address only. To log from a phone at the gate, run it on a machine the phone can reach, using <code>-addr</code> on a network you trust. Note that browsers only give out a position on <code>localhost</code> or over https. On plain http across a network, the gate is logged with the photo and time but without a position, and the proof grade shows that.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file at the path given by <code>-data</code>, plus a folder beside it named <code>&lt;data file&gt;.photos</code> holding the gate photos. Both are written with owner-only permissions, and the JSON file is written atomically. Back up by copying both. The tool makes <strong>no outbound network call of any kind</strong>: no account, telemetry, maps, update check or third-party script.</p>
+
+    <div class="featgrid">
+      <div class="feat"><h3>Live gate log</h3><p>Time from the clock, position from the device, photo hashed on arrival. Typed times are allowed and marked as typed.</p></div>
+      <div class="feat"><h3>Clock board</h3><p>Every truck inside a gate, with when its free time ends and what has built up since.</p></div>
+      <div class="feat"><h3>Your contract, exactly</h3><p>Free hours per stop type, billing unit, grace, stepped rates, cap, appointment clock, late-arrival forfeit, claim window.</p></div>
+      <div class="feat"><h3>Excluded time</h3><p>Breakdowns and delays caused by the carrier come off the clock. Overlaps are merged and each exclusion carries a reason.</p></div>
+      <div class="feat"><h3>Proof grade</h3><p>Strong, fair or weak, with each gap named. Geofence check against the site, or between gate-in and gate-out.</p></div>
+      <div class="feat"><h3>Numbered, locked claims</h3><p>Issued statements are frozen and their stops locked. A stop cannot be claimed twice. Settled, part-settled, rejected and void are tracked.</p></div>
+    </div>
+
+    <div class="note">
+      <p><strong>Scope.</strong> This tool records times, works out what your contract says is owed, and prints a statement. It is not legal advice, does not file or send anything, and does not enforce payment. It does not know your contract unless you enter it, and it cannot prove a time it was not given. It does not produce a GST tax invoice or a BIR official receipt. If a claim needs one, issue it from your billing system and attach this statement as support. Shipping-line container detention (late return of empties to the line) and port storage at the terminal are shapes it can model with the calendar-day basis, but it holds no line's or terminal's tariff.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://github.com/Sreenivas-Sadhu-Prabhakara/detention-demurrage-claim-capturer">Source</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
